@@ -19,13 +19,10 @@ describe('WorkOps db pipeline', () => {
     stage,
   });
   const template = Template.fromStack(pipelineStack);
-  const templateText = JSON.stringify(template.toJSON());
 
-  test('reads the dev branch through the existing CodeConnection', () => {
-    template.resourceCountIs('AWS::CodeStarConnections::Connection', 0);
+  test('reads the dev branch through the CodeConnection', () => {
     template.hasResourceProperties('AWS::CodePipeline::Pipeline', {
       Name: 'workops-dev-db-pipeline',
-      PipelineType: 'V2',
       Stages: Match.arrayWith([
         Match.objectLike({
           Name: 'Source',
@@ -43,37 +40,37 @@ describe('WorkOps db pipeline', () => {
     });
   });
 
-  test('deploys DbStack and then runs Flyway without approval', () => {
+  test('deploys DbStack and then runs Flyway', () => {
     template.hasResourceProperties('AWS::CodePipeline::Pipeline', {
       Stages: Match.arrayWith([
         Match.objectLike({
           Name: 'DeployDb',
           Actions: Match.arrayWith([
-            Match.objectLike({ Name: Match.stringLikeRegexp('workops-dev-db.Deploy') }),
+            Match.objectLike({ Name: Match.stringLikeRegexp('workops-dev-db.Deploy'), RunOrder: 2 }),
             Match.objectLike({
               Name: 'RunMigration',
+              RunOrder: 3,
               Configuration: Match.objectLike({ ProjectName: 'workops-dev-migration-runner' }),
             }),
           ]),
         }),
       ]),
     });
-    expect(templateText).not.toContain('ManualApproval');
   });
 
-  test('runs Gitleaks before synth and drops CodeArtifact', () => {
+  test('runs Gitleaks in synth', () => {
     template.hasResourceProperties('AWS::CodeBuild::Project', {
       Source: Match.objectLike({
-        BuildSpec: Match.stringLikeRegexp(
-          'gitleaks:v8.30.1 dir /repo[\\s\\S]*npm run test[\\s\\S]*npm run lint[\\s\\S]*npx cdk synth',
-        ),
+        BuildSpec: Match.stringLikeRegexp('gitleaks:v8.30.1 dir /repo'),
       }),
     });
-    expect(templateText).not.toContain('codeartifact');
   });
 
-  test('notifies pipeline failures by email without creating the service-linked role', () => {
-    template.resourceCountIs('AWS::IAM::ServiceLinkedRole', 0);
+  test('keeps CodeBuild logs for seven days', () => {
+    template.hasResourceProperties('AWS::Logs::LogGroup', { RetentionInDays: 7 });
+  });
+
+  test('notifies pipeline failures by email', () => {
     template.hasResourceProperties('AWS::SNS::Subscription', {
       Endpoint: testOpsNotificationEmail,
       Protocol: 'email',

@@ -3,30 +3,32 @@ import { IStage as CodePipelineStage } from 'aws-cdk-lib/aws-codepipeline';
 import { CodeBuildAction } from 'aws-cdk-lib/aws-codepipeline-actions';
 import {
   CodePipelineActionFactoryResult,
-  CodePipelineFileSet,
+  FileSet,
+  IFileSetProducer,
   ICodePipelineActionFactory,
   ProduceActionOptions,
   Step,
 } from 'aws-cdk-lib/pipelines';
 
 interface MigrationActionStepProps {
-  commitSha: string;
-  input: CodePipelineFileSet;
+  input: IFileSetProducer;
   project: IProject;
 }
 
 export class MigrationActionStep extends Step implements ICodePipelineActionFactory {
-  private readonly commitSha: string;
-  private readonly input: CodePipelineFileSet;
+  private readonly input: FileSet;
   private readonly project: IProject;
 
   constructor(id: string, props: MigrationActionStepProps) {
     super(id);
 
-    this.commitSha = props.commitSha;
-    this.input = props.input;
+    const input = props.input.primaryOutput;
+    if (!input) {
+      throw new Error('MigrationActionStep requires an input that produces files');
+    }
+    this.input = input;
     this.project = props.project;
-    this.addDependencyFileSet(props.input);
+    this.addDependencyFileSet(input);
   }
 
   public produceAction(
@@ -37,11 +39,6 @@ export class MigrationActionStep extends Step implements ICodePipelineActionFact
     stage.addAction(
       new CodeBuildAction({
         actionName: options.actionName,
-        environmentVariables: {
-          COMMIT_SHA: {
-            value: this.commitSha,
-          },
-        },
         input: options.artifacts.toCodePipeline(this.input),
         project: this.project,
         runOrder: options.runOrder,

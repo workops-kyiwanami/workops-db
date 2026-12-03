@@ -122,12 +122,6 @@ export class DbStack extends Stack {
       throw new Error('RDS instance resource ID is required');
     }
 
-    const dbUrlParameter = createParameter(
-      this,
-      'DbUrlParameter',
-      'db/url',
-      `jdbc:mysql://${this.instance.dbInstanceEndpointAddress}:${databasePort}/${databaseName}?useSSL=true&serverTimezone=Asia/Tokyo`,
-    );
     createParameter(
       this,
       'DbEndpointAddressParameter',
@@ -145,7 +139,7 @@ export class DbStack extends Stack {
     createParameter(
       this,
       'DbSecurityGroupIdParameter',
-      'foundation/security-groups/db-sg-id',
+      'db/security-group-id',
       dbSecurityGroup.securityGroupId,
     );
 
@@ -180,8 +174,7 @@ export class DbStack extends Stack {
             value: `${masterSecret.secretArn}:password`,
           },
           WORKOPS_DB_URL: {
-            type: BuildEnvironmentVariableType.PARAMETER_STORE,
-            value: dbUrlParameter.parameterName,
+            value: `jdbc:mysql://${this.instance.dbInstanceEndpointAddress}:${databasePort}/${databaseName}?useSSL=true&serverTimezone=Asia/Tokyo`,
           },
           WORKOPS_DB_USERNAME: {
             type: BuildEnvironmentVariableType.SECRETS_MANAGER,
@@ -202,7 +195,6 @@ export class DbStack extends Stack {
       timeout: Duration.minutes(30),
       vpc: network.vpc,
     });
-    dbUrlParameter.grantRead(this.migrationProject);
     masterSecret.grantRead(this.migrationProject);
     this.migrationProject.addToRolePolicy(
       new PolicyStatement({
