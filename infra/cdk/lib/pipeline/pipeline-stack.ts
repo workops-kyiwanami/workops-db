@@ -106,6 +106,8 @@ export class PipelineStack extends Stack {
     pipeline.pipeline.notifyOn('PipelineNotifications', notificationTopic, {
       detailType: DetailType.BASIC,
       events: [PipelineNotificationEvents.PIPELINE_EXECUTION_FAILED],
+      // Notification rule names are unique per account, so each repository names its own rule.
+      notificationRuleName: `workops-${props.stage}-db-pipeline-failed`,
     });
   }
 }

@@ -76,6 +76,7 @@ describe('WorkOps db pipeline', () => {
       Protocol: 'email',
     });
     template.hasResourceProperties('AWS::CodeStarNotifications::NotificationRule', {
+      Name: 'workops-dev-db-pipeline-failed',
       EventTypeIds: ['codepipeline-pipeline-pipeline-execution-failed'],
     });
   });
