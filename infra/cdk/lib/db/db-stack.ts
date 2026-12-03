@@ -128,6 +128,12 @@ export class DbStack extends Stack {
       'db/url',
       `jdbc:mysql://${this.instance.dbInstanceEndpointAddress}:${databasePort}/${databaseName}?useSSL=true&serverTimezone=Asia/Tokyo`,
     );
+    createParameter(
+      this,
+      'DbEndpointAddressParameter',
+      'db/endpoint-address',
+      this.instance.dbInstanceEndpointAddress,
+    );
     createParameter(this, 'DbNameParameter', 'db/name', databaseName);
     createParameter(this, 'DbPortParameter', 'db/port', databasePort);
     createParameter(

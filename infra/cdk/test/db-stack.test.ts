@@ -44,6 +44,7 @@ describe('WorkOps DbStack', () => {
   test('publishes the contracts that workops-web reads', () => {
     for (const name of [
       'db/url',
+      'db/endpoint-address',
       'db/name',
       'db/port',
       'db/instance-resource-id',
