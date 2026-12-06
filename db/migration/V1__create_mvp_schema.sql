@@ -67,22 +67,8 @@ CREATE TABLE user_permission_sets (
     CONSTRAINT fk_user_permission_sets_permission_set FOREIGN KEY (permission_set_id) REFERENCES permission_sets (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE common_master (
+CREATE TABLE request_statuses (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(50) NOT NULL,
-    name VARCHAR(100) NOT NULL,
-    description VARCHAR(255) NULL,
-    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    created_by BIGINT NULL,
-    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-    updated_by BIGINT NULL,
-    UNIQUE KEY uq_common_master_code (code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE common_master_values (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    common_master_id BIGINT NOT NULL,
     code VARCHAR(50) NOT NULL,
     name VARCHAR(100) NOT NULL,
     sort_order INT NOT NULL DEFAULT 0,
@@ -91,26 +77,24 @@ CREATE TABLE common_master_values (
     created_by BIGINT NULL,
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     updated_by BIGINT NULL,
-    UNIQUE KEY uq_common_master_values_master_code (common_master_id, code),
-    CONSTRAINT fk_common_master_values_master FOREIGN KEY (common_master_id) REFERENCES common_master (id)
+    UNIQUE KEY uq_request_statuses_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE generic_master (
+CREATE TABLE asset_statuses (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(50) NOT NULL,
     name VARCHAR(100) NOT NULL,
-    description VARCHAR(255) NULL,
+    sort_order INT NOT NULL DEFAULT 0,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     created_by BIGINT NULL,
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     updated_by BIGINT NULL,
-    UNIQUE KEY uq_generic_master_code (code)
+    UNIQUE KEY uq_asset_statuses_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE generic_master_values (
+CREATE TABLE request_types (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    generic_master_id BIGINT NOT NULL,
     company_id BIGINT NOT NULL,
     code VARCHAR(50) NOT NULL,
     name VARCHAR(100) NOT NULL,
@@ -120,9 +104,23 @@ CREATE TABLE generic_master_values (
     created_by BIGINT NULL,
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     updated_by BIGINT NULL,
-    UNIQUE KEY uq_generic_master_values_master_company_code (generic_master_id, company_id, code),
-    CONSTRAINT fk_generic_master_values_master FOREIGN KEY (generic_master_id) REFERENCES generic_master (id),
-    CONSTRAINT fk_generic_master_values_company FOREIGN KEY (company_id) REFERENCES companies (id)
+    UNIQUE KEY uq_request_types_company_code (company_id, code),
+    CONSTRAINT fk_request_types_company FOREIGN KEY (company_id) REFERENCES companies (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE asset_categories (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    code VARCHAR(50) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    created_by BIGINT NULL,
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    updated_by BIGINT NULL,
+    UNIQUE KEY uq_asset_categories_company_code (company_id, code),
+    CONSTRAINT fk_asset_categories_company FOREIGN KEY (company_id) REFERENCES companies (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE assets (
@@ -141,7 +139,7 @@ CREATE TABLE assets (
     updated_by BIGINT NULL,
     UNIQUE KEY uq_assets_company_code (company_id, code),
     CONSTRAINT fk_assets_company FOREIGN KEY (company_id) REFERENCES companies (id),
-    CONSTRAINT fk_assets_category_value FOREIGN KEY (asset_category_value_id) REFERENCES generic_master_values (id),
+    CONSTRAINT fk_assets_category FOREIGN KEY (asset_category_value_id) REFERENCES asset_categories (id),
     CONSTRAINT fk_assets_department FOREIGN KEY (department_id) REFERENCES departments (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -163,5 +161,5 @@ CREATE TABLE requests (
     CONSTRAINT fk_requests_company FOREIGN KEY (company_id) REFERENCES companies (id),
     CONSTRAINT fk_requests_requester_user FOREIGN KEY (requester_user_id) REFERENCES users (id),
     CONSTRAINT fk_requests_asset FOREIGN KEY (asset_id) REFERENCES assets (id),
-    CONSTRAINT fk_requests_request_type_value FOREIGN KEY (request_type_value_id) REFERENCES generic_master_values (id)
+    CONSTRAINT fk_requests_request_type FOREIGN KEY (request_type_value_id) REFERENCES request_types (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

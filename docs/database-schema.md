@@ -42,19 +42,21 @@
 
 ## テーブル一覧
 
-| テーブル | 分類 | 役割 |
-| --- | --- | --- |
-| `companies` | マスタ | 会社境界を表す |
-| `departments` | マスタ | 会社内の部署を表す |
-| `users` | マスタ | アプリ利用者と所属会社を管理する |
-| `permission_sets` | マスタ | 権限セットの入れ物を表す |
-| `user_permission_sets` | 関連 / 割当 | ユーザーと権限セットの割当を表す |
-| `common_master` | マスタ | 全社共通マスタの種別を表す |
-| `common_master_values` | マスタ | 全社共通マスタの値を表す |
-| `generic_master` | マスタ | 汎用マスタの種別を表す |
-| `generic_master_values` | マスタ | 会社別汎用マスタの値を表す |
-| `requests` | トランザクション | 申請の現在状態を表す |
-| `assets` | 業務マスタ / 台帳 | 資産台帳として現在状態を表す |
+| テーブル | 持ち主 | 分類 | 役割 |
+| --- | --- | --- | --- |
+| `companies` | core | マスタ | 会社境界を表す |
+| `departments` | core | マスタ | 会社内の部署を表す |
+| `users` | core | マスタ | アプリ利用者と所属会社を管理する |
+| `permission_sets` | core | マスタ | 権限セットの入れ物を表す |
+| `user_permission_sets` | core | 関連 / 割当 | ユーザーと権限セットの割当を表す |
+| `request_statuses` | request | マスタ | 申請ステータスを表す |
+| `request_types` | request | マスタ | 会社別の申請種別を表す |
+| `requests` | request | トランザクション | 申請の現在状態を表す |
+| `asset_statuses` | asset | マスタ | 資産ステータスを表す |
+| `asset_categories` | asset | マスタ | 会社別の資産分類を表す |
+| `assets` | asset | 業務マスタ / 台帳 | 資産台帳として現在状態を表す |
+
+持ち主のモジュールだけがテーブルに書き込みます。会社・部署・ユーザーは各モジュールが直接読みます。申請から資産は asset モジュールの公開インターフェースで読みます。
 
 ## 作成しないテーブル
 
@@ -161,7 +163,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 ## permission_sets
 
 権限セットの入れ物を表します。
-`TENANT_VIEWER`、`TENANT_EDITOR`、`TENANT_MANAGER`、`PLATFORM_ADMIN`のseedは[権限セットのseed SQL](../db/seed/common/V4__insert_permission_sets.sql)で投入します。
+`PLATFORM_ADMIN`、`TENANT_MANAGER`、`REQUEST_VIEWER`、`REQUEST_EDITOR`、`REQUEST_MANAGER`、`ASSET_VIEWER`、`ASSET_EDITOR`、`ASSET_MANAGER`のseedは[権限セットのseed SQL](../db/seed/common/V4__insert_permission_sets.sql)で投入します。
 
 | カラム | 型 | NULL | 既定値 | 説明 |
 | --- | --- | --- | --- | --- |
@@ -196,37 +198,15 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 - `CONSTRAINT fk_user_permission_sets_user FOREIGN KEY (user_id) REFERENCES users (id)`
 - `CONSTRAINT fk_user_permission_sets_permission_set FOREIGN KEY (permission_set_id) REFERENCES permission_sets (id)`
 
-## common_master
+## request_statuses
 
-全社共通マスタの種別を表します。
-
-| カラム | 型 | NULL | 既定値 | 説明 |
-| --- | --- | --- | --- | --- |
-| id | BIGINT | NO | AUTO_INCREMENT | 主キー |
-| code | VARCHAR(50) | NO |  | 共通マスタ種別コード |
-| name | VARCHAR(100) | NO |  | 共通マスタ種別名 |
-| description | VARCHAR(255) | YES |  | 説明 |
-| is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
-| created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
-| created_by | BIGINT | YES |  | 作成ユーザーID |
-| updated_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) | 更新日時 |
-| updated_by | BIGINT | YES |  | 最終更新ユーザーID |
-
-制約
-
-- `PRIMARY KEY (id)`
-- `UNIQUE KEY uq_common_master_code (code)`
-
-## common_master_values
-
-全社共通マスタの値を表します。
+申請ステータスを表します。request モジュールが持ちます。
 
 | カラム | 型 | NULL | 既定値 | 説明 |
 | --- | --- | --- | --- | --- |
 | id | BIGINT | NO | AUTO_INCREMENT | 主キー |
-| common_master_id | BIGINT | NO |  | 共通マスタ種別ID |
-| code | VARCHAR(50) | NO |  | 共通マスタ値コード |
-| name | VARCHAR(100) | NO |  | 共通マスタ値名 |
+| code | VARCHAR(50) | NO |  | ステータスコード |
+| name | VARCHAR(100) | NO |  | ステータス名 |
 | sort_order | INT | NO | 0 | 表示順 |
 | is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
 | created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
@@ -237,42 +217,18 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 制約
 
 - `PRIMARY KEY (id)`
-- `UNIQUE KEY uq_common_master_values_master_code (common_master_id, code)`
-- `CONSTRAINT fk_common_master_values_master FOREIGN KEY (common_master_id) REFERENCES common_master (id)`
+- `UNIQUE KEY uq_request_statuses_code (code)`
 
-## generic_master
+## request_types
 
-汎用マスタの種別を表します。
-種別自体は会社別に分けず、会社ごとの差は `generic_master_values` で表現します。
+会社別の申請種別を表します。
 
 | カラム | 型 | NULL | 既定値 | 説明 |
 | --- | --- | --- | --- | --- |
 | id | BIGINT | NO | AUTO_INCREMENT | 主キー |
-| code | VARCHAR(50) | NO |  | 汎用マスタ種別コード |
-| name | VARCHAR(100) | NO |  | 汎用マスタ種別名 |
-| description | VARCHAR(255) | YES |  | 説明 |
-| is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
-| created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
-| created_by | BIGINT | YES |  | 作成ユーザーID |
-| updated_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) | 更新日時 |
-| updated_by | BIGINT | YES |  | 最終更新ユーザーID |
-
-制約
-
-- `PRIMARY KEY (id)`
-- `UNIQUE KEY uq_generic_master_code (code)`
-
-## generic_master_values
-
-会社別汎用マスタの値を表します。
-
-| カラム | 型 | NULL | 既定値 | 説明 |
-| --- | --- | --- | --- | --- |
-| id | BIGINT | NO | AUTO_INCREMENT | 主キー |
-| generic_master_id | BIGINT | NO |  | 汎用マスタ種別ID |
 | company_id | BIGINT | NO |  | 会社ID |
-| code | VARCHAR(50) | NO |  | 汎用マスタ値コード |
-| name | VARCHAR(100) | NO |  | 汎用マスタ値名 |
+| code | VARCHAR(50) | NO |  | 申請種別コード |
+| name | VARCHAR(100) | NO |  | 申請種別名 |
 | sort_order | INT | NO | 0 | 表示順 |
 | is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
 | created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
@@ -283,9 +239,52 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 制約
 
 - `PRIMARY KEY (id)`
-- `UNIQUE KEY uq_generic_master_values_master_company_code (generic_master_id, company_id, code)`
-- `CONSTRAINT fk_generic_master_values_master FOREIGN KEY (generic_master_id) REFERENCES generic_master (id)`
-- `CONSTRAINT fk_generic_master_values_company FOREIGN KEY (company_id) REFERENCES companies (id)`
+- `UNIQUE KEY uq_request_types_company_code (company_id, code)`
+- `CONSTRAINT fk_request_types_company FOREIGN KEY (company_id) REFERENCES companies (id)`
+
+## asset_statuses
+
+資産ステータスを表します。asset モジュールが持ちます。
+
+| カラム | 型 | NULL | 既定値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | BIGINT | NO | AUTO_INCREMENT | 主キー |
+| code | VARCHAR(50) | NO |  | ステータスコード |
+| name | VARCHAR(100) | NO |  | ステータス名 |
+| sort_order | INT | NO | 0 | 表示順 |
+| is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
+| created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
+| created_by | BIGINT | YES |  | 作成ユーザーID |
+| updated_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) | 更新日時 |
+| updated_by | BIGINT | YES |  | 最終更新ユーザーID |
+
+制約
+
+- `PRIMARY KEY (id)`
+- `UNIQUE KEY uq_asset_statuses_code (code)`
+
+## asset_categories
+
+会社別の資産分類を表します。
+
+| カラム | 型 | NULL | 既定値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | BIGINT | NO | AUTO_INCREMENT | 主キー |
+| company_id | BIGINT | NO |  | 会社ID |
+| code | VARCHAR(50) | NO |  | 資産分類コード |
+| name | VARCHAR(100) | NO |  | 資産分類名 |
+| sort_order | INT | NO | 0 | 表示順 |
+| is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
+| created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
+| created_by | BIGINT | YES |  | 作成ユーザーID |
+| updated_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) | 更新日時 |
+| updated_by | BIGINT | YES |  | 最終更新ユーザーID |
+
+制約
+
+- `PRIMARY KEY (id)`
+- `UNIQUE KEY uq_asset_categories_company_code (company_id, code)`
+- `CONSTRAINT fk_asset_categories_company FOREIGN KEY (company_id) REFERENCES companies (id)`
 
 ## assets
 
@@ -295,7 +294,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 | --- | --- | --- | --- | --- |
 | id | BIGINT | NO | AUTO_INCREMENT | 主キー |
 | company_id | BIGINT | NO |  | 会社ID |
-| asset_category_value_id | BIGINT | NO |  | 資産カテゴリ値ID |
+| asset_category_value_id | BIGINT | NO |  | 資産分類ID |
 | department_id | BIGINT | YES |  | 管理部署ID |
 | code | VARCHAR(50) | NO |  | 資産コード |
 | name | VARCHAR(100) | NO |  | 資産名 |
@@ -312,7 +311,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uq_assets_company_code (company_id, code)`
 - `CONSTRAINT fk_assets_company FOREIGN KEY (company_id) REFERENCES companies (id)`
-- `CONSTRAINT fk_assets_category_value FOREIGN KEY (asset_category_value_id) REFERENCES generic_master_values (id)`
+- `CONSTRAINT fk_assets_category FOREIGN KEY (asset_category_value_id) REFERENCES asset_categories (id)`
 - `CONSTRAINT fk_assets_department FOREIGN KEY (department_id) REFERENCES departments (id)`
 
 ## requests
@@ -326,7 +325,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 | company_id | BIGINT | NO |  | 会社ID |
 | requester_user_id | BIGINT | NO |  | 申請者ユーザーID |
 | asset_id | BIGINT | YES |  | 関連資産ID |
-| request_type_value_id | BIGINT | NO |  | 申請種別値ID |
+| request_type_value_id | BIGINT | NO |  | 申請種別ID |
 | status_code | VARCHAR(50) | NO |  | 申請ステータスコード |
 | title | VARCHAR(100) | NO |  | 件名 |
 | content | VARCHAR(2000) | YES |  | 申請内容 |
@@ -343,4 +342,4 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 - `CONSTRAINT fk_requests_company FOREIGN KEY (company_id) REFERENCES companies (id)`
 - `CONSTRAINT fk_requests_requester_user FOREIGN KEY (requester_user_id) REFERENCES users (id)`
 - `CONSTRAINT fk_requests_asset FOREIGN KEY (asset_id) REFERENCES assets (id)`
-- `CONSTRAINT fk_requests_request_type_value FOREIGN KEY (request_type_value_id) REFERENCES generic_master_values (id)`
+- `CONSTRAINT fk_requests_request_type FOREIGN KEY (request_type_value_id) REFERENCES request_types (id)`

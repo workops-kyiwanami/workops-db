@@ -8,9 +8,17 @@ INSERT INTO users (id, company_id, department_id, cognito_sub, username, name, e
     (6, 2, 5, NULL, 'aoba-manager', '青葉 管理者', 'aoba-manager@example.local', 'TENANT', FALSE, NULL, NULL);
 
 INSERT INTO user_permission_sets (user_id, permission_set_id) VALUES
-    (1, 1),
-    (2, 2),
-    (3, 3),
-    (4, 1),
-    (5, 2),
-    (6, 3);
+    (1, 3),
+    (1, 6),
+    (2, 4),
+    (2, 7),
+    (3, 2),
+    (3, 5),
+    (3, 8),
+    (4, 3),
+    (4, 6),
+    (5, 4),
+    (5, 7),
+    (6, 2),
+    (6, 5),
+    (6, 8);
