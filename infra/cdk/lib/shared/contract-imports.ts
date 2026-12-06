@@ -15,7 +15,7 @@ export function contractValue(scope: Construct, suffix: string): string {
 }
 
 export function foundationNetwork(scope: Construct): FoundationNetwork {
-  // Network values come from the workops-platform SSM contracts at deploy time.
+  // Network values come from the workops-infra SSM contracts at deploy time.
   const appSubnets = [foundationSubnet(scope, 'AppSubnetOne', 'app-1'), foundationSubnet(scope, 'AppSubnetTwo', 'app-2')];
 
   return {
@@ -35,7 +35,7 @@ function foundationSubnet(scope: Construct, idPrefix: string, contractName: stri
   });
   Annotations.of(subnet).acknowledgeWarning(
     '@aws-cdk/aws-ec2:noSubnetRouteTableId',
-    'Route tables are owned by workops-platform and never read here',
+    'Route tables are owned by workops-infra and never read here',
   );
   return subnet;
 }
