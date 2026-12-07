@@ -6,6 +6,7 @@
 
 - [DBスキーマ](../db/migration/V1__create_mvp_schema.sql)
 - [PLATFORMユーザーの会社所属制約](../db/migration/V2__allow_platform_users.sql)
+- [購買との連携](../db/migration/V10__add_purchase_integration.sql)
 
 ## 共通方針
 
@@ -52,9 +53,12 @@
 | `request_statuses` | request | マスタ | 申請ステータスを表す |
 | `request_types` | request | マスタ | 会社別の申請種別を表す |
 | `requests` | request | トランザクション | 申請の現在状態を表す |
+| `request_purchase_statuses` | request | マスタ | 申請の購買状況を表す |
+| `request_purchase_outbox` | request | 送信待ち | 購買へ送る承認を、承認と同じトランザクションで記録する |
 | `asset_statuses` | asset | マスタ | 資産ステータスを表す |
 | `asset_categories` | asset | マスタ | 会社別の資産分類を表す |
 | `assets` | asset | 業務マスタ / 台帳 | 資産台帳として現在状態を表す |
+| `asset_intakes` | asset | トランザクション | 購買から受け取った資産の候補（受け入れ待ち）を表す |
 
 持ち主のモジュールだけがテーブルに書き込みます。会社・部署・ユーザーは各モジュールが直接読みます。申請から資産は asset モジュールの公開インターフェースで読みます。
 
@@ -230,6 +234,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 | code | VARCHAR(50) | NO |  | 申請種別コード |
 | name | VARCHAR(100) | NO |  | 申請種別名 |
 | sort_order | INT | NO | 0 | 表示順 |
+| is_purchase_required | BOOLEAN | NO | FALSE | 購買手配あり。承認時に購買へ送る |
 | is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
 | created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
 | created_by | BIGINT | YES |  | 作成ユーザーID |
@@ -327,10 +332,12 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 | asset_id | BIGINT | YES |  | 関連資産ID |
 | request_type_id | BIGINT | NO |  | 申請種別ID |
 | status_code | VARCHAR(50) | NO |  | 申請ステータスコード |
+| purchase_status_code | VARCHAR(50) | YES |  | 購買状況コード。購買手配ありの承認済み申請だけが持つ |
 | title | VARCHAR(100) | NO |  | 件名 |
 | content | VARCHAR(2000) | YES |  | 申請内容 |
 | review_comment | VARCHAR(1000) | YES |  | 承認・却下・差戻しコメント |
 | submitted_at | DATETIME(6) | YES |  | 提出日時 |
+| approved_at | DATETIME(6) | YES |  | 承認日時 |
 | created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
 | created_by | BIGINT | YES |  | 作成ユーザーID |
 | updated_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) | 更新日時 |
@@ -343,3 +350,70 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 - `CONSTRAINT fk_requests_requester_user FOREIGN KEY (requester_user_id) REFERENCES users (id)`
 - `CONSTRAINT fk_requests_asset FOREIGN KEY (asset_id) REFERENCES assets (id)`
 - `CONSTRAINT fk_requests_request_type FOREIGN KEY (request_type_id) REFERENCES request_types (id)`
+
+## request_purchase_statuses
+
+申請の購買状況を表します。request モジュールが持ちます。値は 手配待ち・発注済・納品済・手配中止 です。
+
+| カラム | 型 | NULL | 既定値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | BIGINT | NO | AUTO_INCREMENT | 主キー |
+| code | VARCHAR(50) | NO |  | 購買状況コード |
+| name | VARCHAR(100) | NO |  | 購買状況名 |
+| sort_order | INT | NO | 0 | 表示順 |
+| is_deleted | BOOLEAN | NO | FALSE | 論理削除フラグ |
+| created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
+| created_by | BIGINT | YES |  | 作成ユーザーID |
+| updated_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) | 更新日時 |
+| updated_by | BIGINT | YES |  | 最終更新ユーザーID |
+
+制約
+
+- `PRIMARY KEY (id)`
+- `UNIQUE KEY uq_request_purchase_statuses_code (code)`
+
+## request_purchase_outbox
+
+購買へ送る承認を表します。request モジュールが承認と同じトランザクションで書き、workops-web の定期処理が SQS に送って `sent_at` を入れます。
+
+| カラム | 型 | NULL | 既定値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | BIGINT | NO | AUTO_INCREMENT | 主キー |
+| company_id | BIGINT | NO |  | 会社ID |
+| request_id | BIGINT | NO |  | 申請ID |
+| created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
+| sent_at | DATETIME(6) | YES |  | 送信日時。未送信は NULL |
+
+制約
+
+- `PRIMARY KEY (id)`
+- `KEY ix_request_purchase_outbox_sent_at (sent_at, id)`
+- `CONSTRAINT fk_request_purchase_outbox_company FOREIGN KEY (company_id) REFERENCES companies (id)`
+- `CONSTRAINT fk_request_purchase_outbox_request FOREIGN KEY (request_id) REFERENCES requests (id)`
+
+## asset_intakes
+
+購買から受け取った資産の候補を表します。asset モジュールが持ちます。資産編集者以上が資産分類・部署・資産コードを入れて確定すると、資産を1件作って `CONFIRMED` にします。
+
+| カラム | 型 | NULL | 既定値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | BIGINT | NO | AUTO_INCREMENT | 主キー |
+| company_id | BIGINT | NO |  | 会社ID |
+| item_name | VARCHAR(100) | NO |  | 品名 |
+| quantity | INT | NO |  | 数量 |
+| request_id | BIGINT | NO |  | 申請ID |
+| purchase_order_id | BIGINT | NO |  | 購買の発注ID |
+| receipt_id | BIGINT | NO |  | 購買の入荷ID |
+| status_code | VARCHAR(50) | NO |  | `PENDING`（受け入れ待ち）または `CONFIRMED`（確定済み） |
+| asset_id | BIGINT | YES |  | 確定で作った資産ID |
+| created_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) | 作成日時 |
+| created_by | BIGINT | YES |  | 作成ユーザーID |
+| updated_at | DATETIME(6) | NO | CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) | 更新日時 |
+| updated_by | BIGINT | YES |  | 最終更新ユーザーID |
+
+制約
+
+- `PRIMARY KEY (id)`
+- `UNIQUE KEY uq_asset_intakes_company_receipt (company_id, receipt_id)`
+- `CONSTRAINT fk_asset_intakes_company FOREIGN KEY (company_id) REFERENCES companies (id)`
+- `CONSTRAINT fk_asset_intakes_asset FOREIGN KEY (asset_id) REFERENCES assets (id)`
