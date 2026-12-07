@@ -3,7 +3,7 @@ INSERT INTO requests (
     company_id,
     requester_user_id,
     asset_id,
-    request_type_value_id,
+    request_type_id,
     status_code,
     title,
     content,

@@ -294,7 +294,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 | --- | --- | --- | --- | --- |
 | id | BIGINT | NO | AUTO_INCREMENT | 主キー |
 | company_id | BIGINT | NO |  | 会社ID |
-| asset_category_value_id | BIGINT | NO |  | 資産分類ID |
+| asset_category_id | BIGINT | NO |  | 資産分類ID |
 | department_id | BIGINT | YES |  | 管理部署ID |
 | code | VARCHAR(50) | NO |  | 資産コード |
 | name | VARCHAR(100) | NO |  | 資産名 |
@@ -311,7 +311,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uq_assets_company_code (company_id, code)`
 - `CONSTRAINT fk_assets_company FOREIGN KEY (company_id) REFERENCES companies (id)`
-- `CONSTRAINT fk_assets_category FOREIGN KEY (asset_category_value_id) REFERENCES asset_categories (id)`
+- `CONSTRAINT fk_assets_asset_category FOREIGN KEY (asset_category_id) REFERENCES asset_categories (id)`
 - `CONSTRAINT fk_assets_department FOREIGN KEY (department_id) REFERENCES departments (id)`
 
 ## requests
@@ -325,7 +325,7 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 | company_id | BIGINT | NO |  | 会社ID |
 | requester_user_id | BIGINT | NO |  | 申請者ユーザーID |
 | asset_id | BIGINT | YES |  | 関連資産ID |
-| request_type_value_id | BIGINT | NO |  | 申請種別ID |
+| request_type_id | BIGINT | NO |  | 申請種別ID |
 | status_code | VARCHAR(50) | NO |  | 申請ステータスコード |
 | title | VARCHAR(100) | NO |  | 件名 |
 | content | VARCHAR(2000) | YES |  | 申請内容 |
@@ -342,4 +342,4 @@ Cognitoログイン時は`cognito_sub`で`users`と照合します。
 - `CONSTRAINT fk_requests_company FOREIGN KEY (company_id) REFERENCES companies (id)`
 - `CONSTRAINT fk_requests_requester_user FOREIGN KEY (requester_user_id) REFERENCES users (id)`
 - `CONSTRAINT fk_requests_asset FOREIGN KEY (asset_id) REFERENCES assets (id)`
-- `CONSTRAINT fk_requests_request_type FOREIGN KEY (request_type_value_id) REFERENCES request_types (id)`
+- `CONSTRAINT fk_requests_request_type FOREIGN KEY (request_type_id) REFERENCES request_types (id)`

@@ -2,7 +2,7 @@
 INSERT INTO assets (
     id,
     company_id,
-    asset_category_value_id,
+    asset_category_id,
     department_id,
     code,
     name,

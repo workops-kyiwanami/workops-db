@@ -126,7 +126,7 @@ CREATE TABLE asset_categories (
 CREATE TABLE assets (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     company_id BIGINT NOT NULL,
-    asset_category_value_id BIGINT NOT NULL,
+    asset_category_id BIGINT NOT NULL,
     department_id BIGINT NULL,
     code VARCHAR(50) NOT NULL,
     name VARCHAR(100) NOT NULL,
@@ -139,7 +139,7 @@ CREATE TABLE assets (
     updated_by BIGINT NULL,
     UNIQUE KEY uq_assets_company_code (company_id, code),
     CONSTRAINT fk_assets_company FOREIGN KEY (company_id) REFERENCES companies (id),
-    CONSTRAINT fk_assets_category FOREIGN KEY (asset_category_value_id) REFERENCES asset_categories (id),
+    CONSTRAINT fk_assets_asset_category FOREIGN KEY (asset_category_id) REFERENCES asset_categories (id),
     CONSTRAINT fk_assets_department FOREIGN KEY (department_id) REFERENCES departments (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -148,7 +148,7 @@ CREATE TABLE requests (
     company_id BIGINT NOT NULL,
     requester_user_id BIGINT NOT NULL,
     asset_id BIGINT NULL,
-    request_type_value_id BIGINT NOT NULL,
+    request_type_id BIGINT NOT NULL,
     status_code VARCHAR(50) NOT NULL,
     title VARCHAR(100) NOT NULL,
     content VARCHAR(2000) NULL,
@@ -161,5 +161,5 @@ CREATE TABLE requests (
     CONSTRAINT fk_requests_company FOREIGN KEY (company_id) REFERENCES companies (id),
     CONSTRAINT fk_requests_requester_user FOREIGN KEY (requester_user_id) REFERENCES users (id),
     CONSTRAINT fk_requests_asset FOREIGN KEY (asset_id) REFERENCES assets (id),
-    CONSTRAINT fk_requests_request_type FOREIGN KEY (request_type_value_id) REFERENCES request_types (id)
+    CONSTRAINT fk_requests_request_type FOREIGN KEY (request_type_id) REFERENCES request_types (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
