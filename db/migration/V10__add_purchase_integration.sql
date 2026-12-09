@@ -1,4 +1,4 @@
--- 購買との連携に使う列と表。持ち主は request（購買状況・送信待ち）と asset（受け入れ待ち）。
+-- 購買との連携に使う列と表。持ち主は request（購買状況・送信待ち）と asset（資産登録待ち）。
 ALTER TABLE request_types
     ADD COLUMN is_purchase_required BOOLEAN NOT NULL DEFAULT FALSE AFTER sort_order;
 

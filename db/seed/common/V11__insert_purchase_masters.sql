@@ -5,7 +5,7 @@ INSERT INTO permission_sets (id, code, name, description, is_deleted, created_by
 
 INSERT INTO request_purchase_statuses (id, code, name, sort_order, is_deleted, created_by, updated_by) VALUES
     (1, 'AWAITING_ARRANGEMENT', '手配待ち', 10, FALSE, NULL, NULL),
-    (2, 'ORDERED', '発注済', 20, FALSE, NULL, NULL),
+    (2, 'ORDERED', '手配中', 20, FALSE, NULL, NULL),
     (3, 'DELIVERED', '納品済', 30, FALSE, NULL, NULL),
     (4, 'CANCELLED', '手配中止', 40, FALSE, NULL, NULL);
 
